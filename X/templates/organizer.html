@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboFiesta Admin Dashboard</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.admin-wrap{max-width:1200px}.admin-top{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.admin-game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.admin-game,.manage-card,.admin-panel{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:18px;margin:14px 0}
+.admin-game h3{margin:8px 0}.admin-game strong{font-size:2rem;display:block}.admin-game small{opacity:.75}
+.admin-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.admin-form-grid label{display:flex;flex-direction:column;gap:6px}.admin-form-grid input,.admin-form-grid textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #777;background:rgba(0,0,0,.2);color:inherit}
+.admin-form-grid textarea{min-height:72px}.admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.admin-actions button,.admin-actions a{cursor:pointer}.capacity{height:8px;background:#555;border-radius:9px;overflow:hidden;margin:10px 0}.capacity span{display:block;height:100%;background:#b7ef46}
+.notice{padding:12px;border-radius:10px;margin:12px 0}.notice.success{background:#174d35}.notice.error{background:#63302d}
+.table-wrap{overflow:auto}.table-wrap table{min-width:950px;width:100%;border-collapse:collapse}.table-wrap th,.table-wrap td{padding:10px;text-align:left;border-bottom:1px solid #7775}
+details summary{cursor:pointer;font-weight:700}.inline-delete{display:inline}
+@media(max-width:600px){.admin-top h1{font-size:2rem}.admin-wrap{padding:18px}}
+</style></head><body class="organizer"><main class="section-wrap admin-wrap">
+<div class="admin-top"><div><div class="section-kicker">/ ADMIN CONTROL ROOM</div><h1>Game Management</h1><p>Manage games, monitor team capacity and review every student registration.</p></div><a class="nav-logout" href="{{ url_for('logout') }}">Logout ↗</a></div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}{% endwith %}
+<div class="admin-total"><span>TOTAL TEAM REGISTRATIONS</span><strong>{{ total }}</strong></div>
+<h2>All games and team capacity</h2><div class="admin-game-grid">
+{% for event in event_list if event.active %}
+<section class="admin-game"><span>{{ event.day }} · {{ event.time }}</span><h3>{{ event.name }}</h3>
+<strong>{{ event.registered }} / {{ event.capacity }}</strong><small>teams registered</small>
+<div class="capacity"><span style="width:{{ [100, (event.registered * 100 / event.capacity)|int]|min }}%"></span></div>
+<small>{{ event.capacity - event.registered }} team places remaining</small></section>
+{% else %}<p>No active games. Add a game below.</p>{% endfor %}
+</div>
+<section class="admin-panel" id="manage-games"><h2>➕ Add a new game</h2><p>Every new game starts with a maximum capacity of 20 team registrations.</p>
+<form method="post" action="{{ url_for('add_game') }}"><div class="admin-form-grid">
+<label>Game name *<input name="name" required minlength="3" placeholder="e.g. Drone Dash"></label>
+<label>Category<input name="tag" placeholder="Robotics / coding"></label><label>Day<input name="day" placeholder="Day 1"></label>
+<label>Time<input name="time" placeholder="11:00 AM – 1:00 PM"></label><label>Venue<input name="place" placeholder="Main Arena"></label>
+<label>Team size<input name="team" placeholder="2–4 members"></label><label>Prize<input name="prize" placeholder="To be announced"></label>
+<label>Contact<input name="contact" placeholder="events@robofiesta.example"></label>
+<label>Description<input name="description" placeholder="Short game description"></label>
+<label>Rules<textarea name="rules" placeholder="Enter rules, one per line"></textarea></label>
+</div><div class="admin-actions"><button class="btn primary" type="submit">Add game</button></div></form></section>
+<h2>Manage existing games</h2>
+{% for event in event_list if event.active %}<section class="manage-card"><details><summary>{{ event.name }} — {{ event.registered }} / {{ event.capacity }} teams</summary>
+<form method="post" action="{{ url_for('update_game',game_id=event.id) }}"><div class="admin-form-grid">
+<label>Game name<input name="name" required value="{{ event.name }}"></label><label>Category<input name="tag" value="{{ event.tag }}"></label>
+<label>Day<input name="day" value="{{ event.day }}"></label><label>Time<input name="time" value="{{ event.time }}"></label>
+<label>Venue<input name="place" value="{{ event.place }}"></label><label>Team size<input name="team" value="{{ event.team }}"></label>
+<label>Prize<input name="prize" value="{{ event.prize }}"></label><label>Contact<input name="contact" value="{{ event.contact }}"></label>
+<label>Description<input name="description" value="{{ event.description }}"></label><label>Rules<textarea name="rules">{{ event.rules }}</textarea></label>
+</div><div class="admin-actions"><button class="btn primary" type="submit">Save changes</button></div></form>
+<form class="admin-actions" method="post" action="{{ url_for('delete_game',game_id=event.id) }}" onsubmit="return confirm('Remove this game from student registration? Existing registrations will be preserved.');">
+<button class="btn" type="submit">Remove game</button></form></details></section>{% endfor %}
+<h2 class="admin-table-title" id="registrations">All student and team registrations</h2>
+<p>Every registration record is listed below. The mobile number and details entered by the registering student are shown.</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Student / Team Leader</th><th>Mobile</th><th>Email</th><th>College</th><th>Game</th><th>Team name</th><th>Team size</th><th>Registered at</th></tr></thead><tbody>
+{% for r in registrations %}<tr><td>{{ r.id }}</td><td>{{ r.full_name }}</td><td>{{ r.phone }}</td><td>{{ r.email }}</td><td>{{ r.college }}</td><td>{{ events.get(r.event_id,r.event_id) }}</td><td>{{ r.team_name }}</td><td>{{ r.team_size }}</td><td>{{ r.created_at }}</td></tr>
+{% else %}<tr><td colspan="9">No registrations yet. Student entries will appear here.</td></tr>{% endfor %}
+</tbody></table></div><a class="text-link" href="/">← Back to portal</a></main></body></html>
