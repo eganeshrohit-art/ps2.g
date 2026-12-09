@@ -7,7 +7,7 @@ from functools import wraps
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'development-secret-change-before-deployment')
-DB_PATH = Path(__file__).with_name('robofiesta.db')
+DB_PATH = Path('/tmp/robofiesta.db') if os.environ.get('VERCEL') else Path(__file__).with_name('robofiesta.db')
 ADMIN_PHONE = re.sub(r'\D', '', os.environ.get('ROBOFIESTA_ADMIN_PHONE', '8884897774'))
 ADMIN_PASSWORD = os.environ.get('ROBOFIESTA_ADMIN_PASSWORD') or '6MINPROJ'
 
@@ -242,6 +242,7 @@ def logout():
 def health():
     return {'status': 'ok'}
 
+init_db()
+
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True)
