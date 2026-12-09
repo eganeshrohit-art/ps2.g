@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09111f">
+  <meta name="description" content="RoboFiesta — build, battle, innovate. Explore events and register.">
+  <title>RoboFiesta | Build. Battle. Innovate.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">RF<span>✳</span></span><span>ROBO<span class="accent">FIESTA</span><small>TECH FEST / 2026</small></span></a>
+  <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  <nav id="nav"><a href="#events">Events</a><a href="#schedule">Schedule</a><a href="#sponsors">Sponsors</a><a href="#faq">FAQ</a><a class="nav-cta" href="#register">Register ↗</a></nav>
+  <span class="logged-user">USER: {{ user_name }} · {{ user_phone }}</span><a class="nav-logout" href="{{ url_for('logout') }}">Logout ↗</a><button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+</header>
+<main>
+<section class="hero">
+  <div class="hero-grid"></div><div class="hero-copy">
+    <div class="eyebrow"><span class="pulse"></span> THE FUTURE IS BUILT HERE</div>
+    <h1>THINK<br><span class="outline">BUILD.</span><br><span class="lime">UNLEASH.</span></h1>
+    <p class="hero-desc">Two days of machines, makers and mind-bending ideas. Bring your curiosity. Leave your mark.</p>
+    <div class="hero-actions"><a class="btn primary" href="#register">Register now <span>↗</span></a><a class="text-link" href="#events">Explore events <span>↓</span></a></div>
+    <div class="hero-meta"><div><small>WHEN</small><strong>DATE TO BE ANNOUNCED</strong></div><div><small>WHERE</small><strong>VENUE TO BE ANNOUNCED</strong></div></div>
+  </div>
+  <div class="hero-art" aria-label="Original abstract robotic illustration" role="img">
+    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="robot-head"><div class="antenna"></div><div class="robot-face"><i></i><i></i><b></b></div><div class="side side-left"></div><div class="side side-right"></div></div>
+    <div class="art-label label-top">RF // 001</div><div class="art-label label-bottom">SYSTEM ONLINE <span class="pulse"></span></div><div class="cross c1">+</div><div class="cross c2">+</div>
+  </div>
+  <div class="hero-bottom"><span>01 — ENGINEERING THE UNEXPECTED</span><span>SCROLL TO EXPLORE ↓</span></div>
+</section>
+<section class="ticker"><div>ROBOTICS <b>✳</b> INNOVATION <b>✳</b> CODE <b>✳</b> COMPETE <b>✳</b> CREATE <b>✳</b> ROBOTICS <b>✳</b> INNOVATION <b>✳</b> CODE <b>✳</b> COMPETE <b>✳</b> CREATE <b>✳</b></div></section>
+<section class="intro section-wrap"><div class="section-kicker">/  ABOUT THE FEST</div><div><h2>Not just a fest.<br><span class="muted">A playground for the future.</span></h2><p>RoboFiesta brings curious minds together to experiment, compete and turn bold ideas into working creations. Whether you build bots or are just getting started, there’s a place for you here.</p><div class="countdown"><span class="count-label">COUNTDOWN TO OPENING</span><div id="countdown"><b>--</b><small>DAYS</small><b>--</b><small>HRS</small><b>--</b><small>MIN</small><b>--</b><small>SEC</small></div><small class="placeholder-note">Opening date is a placeholder — update it in static/script.js.</small></div></div></section>
+<section class="events-section section-wrap" id="events"><div class="section-heading"><div><div class="section-kicker">/  THE LINEUP</div><h2>Choose your <span class="lime">challenge.</span></h2></div><input id="eventSearch" class="search" type="search" placeholder="Search events..." aria-label="Search events"></div>
+<div class="event-grid" id="eventGrid">
+{% for event in events %}
+<article class="event-card" data-search="{{ (event.name ~ ' ' ~ event.tag ~ ' ' ~ event.desc)|lower }}">
+  <div class="event-top"><span class="event-number">0{{ loop.index }}</span><span class="event-tag">{{ event.tag }}</span></div>
+  <div class="event-symbol">{% if loop.index == 1 %}◈{% elif loop.index == 2 %}⌁{% elif loop.index == 3 %}✳{% else %}⌬{% endif %}</div>
+  <h3>{{ event.name }}</h3><p>{{ event.desc }}</p>
+  <div class="event-info"><span>◷ {{ event.day }} · {{ event.time }}</span><span>♧ {{ event.team }}</span></div>
+  <button class="details-btn" data-event="{{ event.id }}" aria-label="View details for {{ event.name }}">Event details <span>↗</span></button>
+</article>
+{% endfor %}
+</div><p id="noResults" class="placeholder-note" hidden>No events match your search.</p>
+</section>
+<section class="schedule-section section-wrap" id="schedule"><div class="section-kicker">/  MAKE A PLAN</div><h2>Two days. <span class="muted">Full throttle.</span></h2><div class="schedule-tabs"><button class="tab active" data-day="Day 1">DAY 01</button><button class="tab" data-day="Day 2">DAY 02</button></div>
+<div class="schedule-list" id="scheduleList">
+{% for event in events %}<div class="schedule-row" data-day="{{ event.day }}"><time>{{ event.time }}</time><div><b>{{ event.name }}</b><small>{{ event.place }}</small></div><span class="schedule-day">{{ event.day }}</span></div>{% endfor %}
+<div class="schedule-row"><time>09:00 AM</time><div><b>Opening ceremony</b><small>Main stage · placeholder</small></div><span class="schedule-day">Day 1</span></div>
+<div class="schedule-row"><time>04:00 PM</time><div><b>Closing & awards</b><small>Main stage · placeholder</small></div><span class="schedule-day">Day 2</span></div>
+</div><p class="placeholder-note">Timings and locations are provisional. Final schedule will be announced by organizers.</p>
+</section>
+<section class="register-section" id="register"><div class="section-wrap register-layout"><div><div class="section-kicker">/  SAVE YOUR SPOT</div><h2>Your next big<br><span class="lime">idea starts here.</span></h2><p>Pick an event, gather your team and get registered. It takes less than a minute.</p><div class="register-stamp">ROBO<br>FIESTA<span>26</span></div></div>
+<div class="form-panel"><h3>Participant registration <span>↗</span></h3>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+<form action="{{ url_for('register') }}" method="post" id="registrationForm">
+<div class="signed-in-note">Registering as <strong>{{ user_name }}</strong> · {{ user_phone }}</div>
+<div class="form-row"><label>Email address<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label></div>
+<label>College / Institution<input name="college" required maxlength="150" placeholder="Your institution"></label>
+<label>Select event<select name="event_id" required><option value="">Choose an event</option>{% for event in events %}<option value="{{ event.id }}">{{ event.name }}</option>{% endfor %}</select></label>
+<div class="form-row"><label>Team name<input name="team_name" required maxlength="80" placeholder="Your team"></label><label>Team size<input type="number" name="team_size" required min="1" max="8" placeholder="1–8"></label></div>
+<button class="btn primary submit-btn" type="submit">Complete registration <span>↗</span></button><small class="form-foot">By registering, you agree to be contacted by the RoboFiesta organizing team.</small>
+</form></div></div></section>
+<section class="sponsors section-wrap" id="sponsors"><div class="section-kicker">/  POWERED BY</div><h2>Partners in <span class="muted">possibility.</span></h2><div class="sponsor-grid"><div>YOUR LOGO HERE <small>Title sponsor · placeholder</small></div><div>PARTNER 02 <small>Technology partner · placeholder</small></div><div>PARTNER 03 <small>Community partner · placeholder</small></div><div>PARTNER 04 <small>Knowledge partner · placeholder</small></div></div><p class="placeholder-note">Sponsor names and logos are placeholders. Replace with approved partner branding.</p></section>
+<section class="faq-section section-wrap" id="faq"><div><div class="section-kicker">/  GOOD TO KNOW</div><h2>Questions?<br><span class="muted">We’ve got answers.</span></h2><p>Can’t find what you need? Reach out to the team.</p><a class="text-link" href="mailto:hello@robofiesta.example">hello@robofiesta.example ↗</a></div><div class="faq-list">
+<details><summary>Who can participate? <span>+</span></summary><p>Students and robotics enthusiasts are welcome. Eligibility details will be confirmed by the organizers.</p></details>
+<details><summary>Do I need to bring a robot? <span>+</span></summary><p>It depends on the event. Check the event rules or contact the event coordinator before arriving.</p></details>
+<details><summary>Is registration free? <span>+</span></summary><p>Registration fee: to be announced. Organizers will update this section when confirmed.</p></details>
+<details><summary>Will food and accommodation be available? <span>+</span></summary><p>Availability and details: to be announced. Please check back closer to the fest.</p></details>
+<details><summary>Where is the venue? <span>+</span></summary><p>Venue and full address: to be announced. The final location will be shared here.</p></details>
+</div></section>
+</main>
+<footer><a class="brand" href="#"><span class="brand-mark">RF<span>✳</span></span><span>ROBO<span class="accent">FIESTA</span><small>BUILD. BATTLE. INNOVATE.</small></span></a><div class="footer-contact"><span>CONTACT THE CREW</span><a href="mailto:hello@robofiesta.example">hello@robofiesta.example</a><small>Phone: +91 XXXXX XXXXX (placeholder)</small></div><div class="footer-bottom"><span>© 2026 ROBOFIESTA · ORIGINAL STUDENT FEST IDENTITY</span><a href="#top">BACK TO TOP ↑</a></div></footer>
+<div class="modal" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden><div class="modal-card"><button class="modal-close" aria-label="Close event details">×</button><div class="section-kicker">/  EVENT BRIEF</div><h2 id="modalTitle"></h2><p id="modalDesc"></p><div class="modal-facts" id="modalFacts"></div><h4>RULES & NOTES</h4><ul id="modalRules"></ul><p class="modal-contact" id="modalContact"></p><a class="btn primary" href="#register" id="modalRegister">Register for this event ↗</a></div></div>
+<script>window.ROBO_EVENTS = {{ events|tojson }};</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body></html>

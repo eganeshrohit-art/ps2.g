@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboFiesta Admin Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.admin-wrap{max-width:1200px}.admin-top{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.admin-top-actions{display:flex;align-items:center;gap:12px}
+.joystick-button{width:54px;height:54px;border:1px solid #c6ff55;border-radius:14px;background:#142337;color:#c6ff55;font-size:27px;cursor:pointer;display:grid;place-items:center;transition:.2s}
+.joystick-button:hover,.joystick-button[aria-expanded="true"]{background:#c6ff55;color:#101a22;transform:translateY(-2px)}
+.admin-menu{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0;padding:18px;background:#101d2d;border:1px solid #34465a;border-radius:16px}
+.admin-menu.open{display:grid}
+.admin-menu-option{display:flex;align-items:center;gap:14px;text-align:left;padding:18px;border:1px solid #34465a;border-radius:12px;background:#152438;color:#f5f7f2;cursor:pointer}
+.admin-menu-option:hover,.admin-menu-option.active{border-color:#c6ff55;background:#1a2d3d}
+.admin-menu-option .option-icon{font-size:26px;color:#c6ff55}
+.admin-menu-option strong,.admin-menu-option small{display:block}.admin-menu-option small{margin-top:5px;color:#aeb8c8}
+.admin-section[hidden]{display:none!important}
+.admin-game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.admin-game,.manage-card,.admin-panel{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:18px;margin:14px 0}
+.admin-game h3{margin:8px 0}.admin-game strong{font-size:2rem;display:block;color:#c6ff55}.admin-game small{opacity:.8}
+.admin-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.admin-form-grid label{display:flex;flex-direction:column;gap:6px}.admin-form-grid input,.admin-form-grid textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #777;background:rgba(0,0,0,.2);color:inherit}
+.admin-form-grid textarea{min-height:72px}.admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.admin-actions button,.admin-actions a{cursor:pointer}.capacity{height:8px;background:#555;border-radius:9px;overflow:hidden;margin:10px 0}.capacity span{display:block;height:100%;background:#b7ef46}
+.notice{padding:12px;border-radius:10px;margin:12px 0}.notice.success{background:#174d35}.notice.error{background:#63302d}
+.table-wrap{overflow:auto}.table-wrap table{min-width:950px;width:100%;border-collapse:collapse}.table-wrap th,.table-wrap td{padding:10px;text-align:left;border-bottom:1px solid #7775}
+.inline-delete{display:inline}.section-heading-admin{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.back-dashboard{border:1px solid #52647a;background:transparent;color:#dce4ee;padding:10px 14px;border-radius:7px;cursor:pointer}
+@media(max-width:600px){.admin-top h1{font-size:2rem}.admin-wrap{padding:18px}.admin-menu{grid-template-columns:1fr}.admin-menu-option{padding:14px}}
+</style>
+</head>
+<body class="organizer">
+<main class="section-wrap admin-wrap">
+  <div class="admin-top">
+    <div><div class="section-kicker">/ ADMIN CONTROL ROOM</div><h1>Game Management</h1><p>Monitor RoboFiesta games and student registrations from one place.</p></div>
+    <div class="admin-top-actions">
+      <button type="button" class="joystick-button" id="adminJoystick" aria-label="Open admin tools" aria-expanded="false" title="Admin tools">🎮</button>
+      <a class="nav-logout" href="{{ url_for('logout') }}">Logout ↗</a>
+    </div>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}{% endwith %}
+
+  <nav class="admin-menu" id="adminMenu" aria-label="Admin tools">
+    <button type="button" class="admin-menu-option" data-section="studentRegistrations">
+      <span class="option-icon">👥</span><span><strong>Student Registration</strong><small>View registered students and team details</small></span>
+    </button>
+    <button type="button" class="admin-menu-option" data-section="gameManagement">
+      <span class="option-icon">🎮</span><span><strong>Manage Games</strong><small>Add, edit or remove RoboFiesta games</small></span>
+    </button>
+  </nav>
+
+  <!-- Default admin landing dashboard: overview only -->
+  <section id="dashboardOverview" class="admin-section">
+    <div class="admin-total"><span>TOTAL STUDENT / TEAM REGISTRATIONS</span><strong>{{ total }}</strong></div>
+    <div class="section-heading-admin"><h2>Games overview</h2><span class="section-kicker">{{ event_list|selectattr('active')|list|length }} ACTIVE GAMES</span></div>
+    <div class="admin-game-grid">
+      {% for event in event_list if event.active %}
+      <section class="admin-game">
+        <span>{{ event.day }} · {{ event.time }}</span><h3>{{ event.name }}</h3>
+        <strong>{{ event.registered }} / {{ event.capacity }}</strong><small>teams registered</small>
+        <div class="capacity"><span style="width:{{ [100, (event.registered * 100 / event.capacity)|int]|min }}%"></span></div>
+        <small>{{ event.capacity - event.registered }} team places remaining</small>
+      </section>
+      {% else %}<p>No active games are available yet.</p>{% endfor %}
+    </div>
+  </section>
+
+  <!-- Opened only from joystick menu -->
+  <section id="studentRegistrations" class="admin-section" hidden>
+    <div class="section-heading-admin"><div><div class="section-kicker">/ REGISTRATION RECORDS</div><h2>All student registrations</h2></div><button class="back-dashboard" type="button">← Dashboard</button></div>
+    <p>View student, contact, college, game and team information for every registration.</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Student / Team Leader</th><th>Mobile</th><th>Email</th><th>College</th><th>Game</th><th>Team name</th><th>Team size</th><th>Registered at</th></tr></thead><tbody>
+    {% for r in registrations %}<tr><td>{{ r.id }}</td><td>{{ r.full_name }}</td><td>{{ r.phone }}</td><td>{{ r.email }}</td><td>{{ r.college }}</td><td>{{ events.get(r.event_id,r.event_id) }}</td><td>{{ r.team_name }}</td><td>{{ r.team_size }}</td><td>{{ r.created_at }}</td></tr>
+    {% else %}<tr><td colspan="9">No registrations yet. Student entries will appear here.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section id="gameManagement" class="admin-section" hidden>
+    <div class="section-heading-admin"><div><div class="section-kicker">/ GAME CONTROL</div><h2>Manage games</h2></div><button class="back-dashboard" type="button">← Dashboard</button></div>
+    <section class="admin-panel" id="manage-games"><h3>➕ Add a new game</h3><p>New games start with a maximum capacity of 20 team registrations.</p>
+      <form method="post" action="{{ url_for('add_game') }}"><div class="admin-form-grid">
+        <label>Game name *<input name="name" required minlength="3" placeholder="e.g. Drone Dash"></label>
+        <label>Category<input name="tag" placeholder="Robotics / coding"></label><label>Day<input name="day" placeholder="Day 1"></label>
+        <label>Time<input name="time" placeholder="11:00 AM – 1:00 PM"></label><label>Venue<input name="place" placeholder="Main Arena"></label>
+        <label>Team size<input name="team" placeholder="2–4 members"></label><label>Prize<input name="prize" placeholder="To be announced"></label>
+        <label>Contact<input name="contact" placeholder="events@robofiesta.example"></label>
+        <label>Description<input name="description" placeholder="Short game description"></label>
+        <label>Rules<textarea name="rules" placeholder="Enter rules, one per line"></textarea></label>
+      </div><div class="admin-actions"><button class="btn primary" type="submit">Add game</button></div></form>
+    </section>
+    <h3>Existing games</h3>
+    {% for event in event_list if event.active %}
+    <section class="manage-card"><details><summary>{{ event.name }} — {{ event.registered }} / {{ event.capacity }} teams</summary>
+      <form method="post" action="{{ url_for('update_game',game_id=event.id) }}"><div class="admin-form-grid">
+        <label>Game name<input name="name" required value="{{ event.name }}"></label><label>Category<input name="tag" value="{{ event.tag }}"></label>
+        <label>Day<input name="day" value="{{ event.day }}"></label><label>Time<input name="time" value="{{ event.time }}"></label>
+        <label>Venue<input name="place" value="{{ event.place }}"></label><label>Team size<input name="team" value="{{ event.team }}"></label>
+        <label>Prize<input name="prize" value="{{ event.prize }}"></label><label>Contact<input name="contact" value="{{ event.contact }}"></label>
+        <label>Description<input name="description" value="{{ event.description }}"></label><label>Rules<textarea name="rules">{{ event.rules }}</textarea></label>
+      </div><div class="admin-actions"><button class="btn primary" type="submit">Save changes</button></div></form>
+      <form class="admin-actions" method="post" action="{{ url_for('delete_game',game_id=event.id) }}" onsubmit="return confirm('Remove this game from student registration? Existing registrations will be preserved.');">
+        <button class="btn" type="submit">Remove game</button>
+      </form>
+    </details></section>
+    {% else %}<p>No active games. Add a game above.</p>{% endfor %}
+  </section>
+</main>
+<script>
+(() => {
+  const joystick = document.getElementById('adminJoystick');
+  const menu = document.getElementById('adminMenu');
+  const overview = document.getElementById('dashboardOverview');
+  const sections = [...document.querySelectorAll('.admin-section')];
+  const options = [...document.querySelectorAll('.admin-menu-option')];
+  function showSection(id) {
+    overview.hidden = id !== 'dashboardOverview';
+    sections.forEach(section => { if (section !== overview) section.hidden = section.id !== id; });
+    options.forEach(option => option.classList.toggle('active', option.dataset.section === id));
+    menu.classList.remove('open');
+    joystick.setAttribute('aria-expanded', 'false');
+  }
+  joystick.addEventListener('click', () => {
+    const open = menu.classList.toggle('open');
+    joystick.setAttribute('aria-expanded', String(open));
+  });
+  options.forEach(option => option.addEventListener('click', () => showSection(option.dataset.section)));
+  document.querySelectorAll('.back-dashboard').forEach(button => button.addEventListener('click', () => showSection('dashboardOverview')));
+})();
+</script>
+</body></html>
